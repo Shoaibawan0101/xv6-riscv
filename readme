@@ -1,0 +1,131 @@
+ xv6 Operating System – Five Custom Features
+
+ Project Overview
+
+This project is based on **xv6**, a simple teaching operating system inspired by Unix Version 6 and developed for educational purposes. The purpose of this project is to understand the internal working of an operating system by adding five new features to the existing xv6 system.
+
+The project focuses on process management, system information, basic calculations, date and time display, and file management.
+
+ Objectives
+
+- Understand the basic structure of the xv6 operating system.
+- Learn how user programs interact with the operating system kernel.
+- Implement five additional features in xv6.
+- Understand system calls and file-system operations.
+- Build, run, and test the modified operating system using QEMU.
+
+ Proposed Features
+
+ 1. System Information Command (`sysinfo`)
+
+This feature displays useful information about the operating system, such as the number of active processes and available memory, depending on the information exposed by the xv6 kernel.
+
+**Purpose:** To understand how the operating system manages and provides system information.
+
+ 2. Calculator Command (`calc`)
+
+This feature performs basic arithmetic operations through the xv6 terminal.
+
+**Operations:**
+- Addition
+- Subtraction
+- Multiplication
+- Division
+
+**Purpose:** To provide a simple calculator within the xv6 environment.
+
+ 3. Date and Time Command (`datetime`)
+
+This feature displays the current date or time when the required clock information is available through the xv6 platform.
+
+**Purpose:** To understand how an operating system obtains and displays time-related information.
+
+ 4. Process Monitoring Command (`ps`)
+
+This feature displays information about running processes, including their process IDs, names, and states, where supported by the implementation.
+
+**Purpose:** To explore process management and understand how xv6 creates and manages processes.
+
+ 5. File Statistics Command (`filestat`)
+
+This feature displays basic information about a specified file, such as its size and type.
+
+**Purpose:** To understand file-system operations and how xv6 manages files.
+
+ Technologies and Tools
+
+- **Operating System:** xv6-riscv
+- **Programming Languages:** C and RISC-V assembly
+- **Emulator:** QEMU
+- **Compiler:** RISC-V GNU toolchain
+- **Build Tool:** Make
+
+ Installation and Setup
+
+ Requirements
+
+Before running the project, install and configure:
+
+1. Git
+2. A compatible RISC-V GNU toolchain
+3. QEMU with RISC-V system emulation support
+4. Make and other required build utilities
+
+ Download the xv6 Source Code
+
+Clone the official xv6 repository:
+
+```bash
+git clone https://github.com/mit-pdos/xv6-riscv.git
+```
+
+Move into the project directory:
+
+```bash
+cd xv6-riscv
+```
+
+## Building and Running
+
+After installing the required tools and configuring the environment, run:
+
+```bash
+make qemu
+```
+
+This command builds xv6 and launches it in the QEMU emulator.
+
+To exit QEMU, use the configured QEMU exit shortcut, commonly `Ctrl+A`, followed by `X` in the standard xv6 setup.
+
+## Testing the Features
+
+After implementing the features, test each command inside the xv6 shell.
+
+| Feature | Example Command | Expected Result |
+|---|---|---|
+| System Information | `sysinfo` | Displays supported system information |
+| Calculator | `calc` | Performs basic arithmetic calculations |
+| Date and Time | `datetime` | Displays available date/time information |
+| Process Monitoring | `ps` | Lists process information |
+| File Statistics | `filestat README.md` | Displays information about the specified file |
+
+*Note: These commands are proposed interfaces. They will work only after the corresponding features have been implemented and integrated into xv6.*
+
+ Expected Outcomes
+
+After completing the project, the following outcomes are expected:
+
+- Improved understanding of operating system architecture.
+- Practical experience with C programming in an operating system.
+- Better understanding of processes, system calls, and file systems.
+- Experience compiling and running xv6 using QEMU.
+- Successful integration and testing of five custom features.
+
+ Conclusion
+
+This project provides practical experience in operating system development by extending xv6 with five additional features. It aims to strengthen knowledge of kernel operations, process management, system information, arithmetic operations, and file-system functionality.
+
+ References
+
+- Official xv6-riscv repository: https://github.com/mit-pdos/xv6-riscv
+- MIT Operating System Engineering course: https://pdos.csail.mit.edu/6.1810/
