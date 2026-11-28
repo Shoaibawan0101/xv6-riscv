@@ -81,25 +81,27 @@ mycpu(void)
 // Return the current struct proc *, or zero if none.
 struct proc *
 myproc(void)
-static int
-effective_queue(struct proc *p)
-{
-    int q = p->queue_level + p->nice_value;
-
-    if(q < Q0)
-        q = Q0;
-
-    if(q > Q2)
-        q = Q2;
-
-    return q;
-}
 {
   push_off();
   struct cpu *c = mycpu();
   struct proc *p = c->proc;
   pop_off();
   return p;
+}
+
+// Return the effective MLFQ queue after applying the nice value.
+static int
+effective_queue(struct proc *p)
+{
+  int q = p->queue_level + p->nice_value;
+
+  if (q < Q0)
+    q = Q0;
+
+  if (q > Q2)
+    q = Q2;
+
+  return q;
 }
 
 int
@@ -138,9 +140,9 @@ found:
   p->pid = allocpid();
   p->state = USED;
   p->queue_level = Q0;
-p->slice_ticks = 0;
-p->total_cpu_ticks = 0;
-p->nice_value = 0;
+  p->slice_ticks = 0;
+  p->total_cpu_ticks = 0;
+  p->nice_value = 0;
 
   // Allocate a trapframe page.
   if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
@@ -184,8 +186,9 @@ freeproc(struct proc *p)
   p->chan = 0;
   p->killed = 0;
   p->xstate = 0;
-   p->state = UNUSED;
+  p->state = UNUSED;
 }
+
 // Account one CPU timer tick for a running process.
 void
 mlfq_account_tick(struct proc *p)
@@ -347,9 +350,9 @@ kfork(void)
   }
   np->sz = p->sz;
   np->queue_level = Q0;
-np->slice_ticks = 0;
-np->total_cpu_ticks = 0;
-np->nice_value = p->nice_value;
+  np->slice_ticks = 0;
+  np->total_cpu_ticks = 0;
+  np->nice_value = p->nice_value;
 
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
@@ -494,16 +497,7 @@ kwait(uint64 addr)
   }
 }
 
-// Per-CPU process scheduler.
-// Each CPU calls scheduler() after setting itself up.
-// Scheduler never returns.  It loops, doing:
-//  - choose a process to run.
-//  - swtch to start running that process.
-//  - eventually that process transfers control
-//    via swtch back to the scheduler.
-void
-scheduler(void)
-// Per-CPU MLFQ scheduler.
+// Per-CPU MLFQ process scheduler.
 void
 scheduler(void)
 {
@@ -564,6 +558,7 @@ scheduler(void)
     }
   }
 }
+
 // Switch to scheduler.  Must hold only p->lock
 // and have changed proc->state. Saves and restores
 // intena because intena is a property of this
@@ -651,8 +646,8 @@ sleep_prepare(void *chan)
 }
 
 // Put the thread to sleep.  Assumes sleep_prepare() was called before.
-// If the channel registered by sleep_prepare() has been woken up in
-// the meantime, do not go to sleep, and instead return immediately.
+// If the channel registered by sleep_prepare() has been woken up in the
+// meantime, do not go to sleep, and instead return immediately.
 void
 sleep(void)
 {
@@ -758,7 +753,7 @@ either_copyin(void *dst, int user_src, uint64 src, uint64 len)
 {
   struct proc *p = myproc();
   if (user_src) {
-    return copyin(p->pagetable, p->sz, dst, src, len);
+    return copyin(p->pagetable, p->sz, src, dst, len);
   } else {
     memmove(dst, (char *)src, len);
     return 0;
@@ -792,13 +787,14 @@ procdump(void)
       state = states[p->state];
     else
       state = "???";
-   printk("PID=%d STATE=%s NAME=%s Q=%d NICE=%d CPU=%d SLICE=%d\n",
-       p->pid,
-       state,
-       p->name,
-       p->queue_level,
-       p->nice_value,
-       p->total_cpu_ticks,
-       p->slice_ticks);
+
+    printk("PID=%d STATE=%s NAME=%s Q=%d NICE=%d CPU=%d SLICE=%d\n",
+           p->pid,
+           state,
+           p->name,
+           p->queue_level,
+           p->nice_value,
+           p->total_cpu_ticks,
+           p->slice_ticks);
   }
 }
