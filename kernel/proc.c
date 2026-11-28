@@ -186,6 +186,61 @@ freeproc(struct proc *p)
   p->xstate = 0;
    p->state = UNUSED;
 }
+// Account one CPU timer tick for a running process.
+void
+mlfq_account_tick(struct proc *p)
+{
+  if (p == 0)
+    return;
+
+  acquire(&p->lock);
+
+  if (p->state == RUNNING) {
+    p->slice_ticks++;
+    p->total_cpu_ticks++;
+
+    // Demote Q0 process to Q1.
+    if (p->queue_level == Q0 &&
+        p->slice_ticks >= Q0_TIME) {
+      p->queue_level = Q1;
+      p->slice_ticks = 0;
+    }
+
+    // Demote Q1 process to Q2.
+    else if (p->queue_level == Q1 &&
+             p->slice_ticks >= Q1_TIME) {
+      p->queue_level = Q2;
+      p->slice_ticks = 0;
+    }
+
+    // Q2 remains in Q2.
+    else if (p->queue_level == Q2 &&
+             p->slice_ticks >= Q2_TIME) {
+      p->slice_ticks = 0;
+    }
+  }
+
+  release(&p->lock);
+}
+
+// Move all active processes back to the highest queue.
+void
+mlfq_boost(void)
+{
+  struct proc *p;
+
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+
+    if (p->state != UNUSED &&
+        p->state != ZOMBIE) {
+      p->queue_level = Q0;
+      p->slice_ticks = 0;
+    }
+
+    release(&p->lock);
+  }
+}
 
 // Create a user page table for a given process, with no user memory,
 // but with trampoline and trapframe pages.
@@ -448,48 +503,67 @@ kwait(uint64 addr)
 //    via swtch back to the scheduler.
 void
 scheduler(void)
+// Per-CPU MLFQ scheduler.
+void
+scheduler(void)
 {
   struct proc *p;
   struct cpu *c = mycpu();
 
   c->proc = 0;
+  c->mlfq_last = NPROC - 1;
+
   for (;;) {
-    // The most recent process to run may have had interrupts
-    // turned off; enable them to avoid a deadlock if all
-    // processes are waiting. Then turn them back off
-    // to avoid a possible race between an interrupt
-    // and wfi.
     intr_on();
     intr_off();
 
-    int found = 0;
-    for (p = proc; p < &proc[NPROC]; p++) {
+    int best_priority = Q2 + 1;
+    int best_index = -1;
+
+    // Find the highest-priority runnable process.
+    // Start after the last selected process for round-robin.
+    for (int i = 1; i <= NPROC; i++) {
+      int index = (c->mlfq_last + i) % NPROC;
+
+      p = &proc[index];
+
       acquire(&p->lock);
+
       if (p->state == RUNNABLE) {
-        // Switch to chosen process.  It is the process's job
-        // to release its lock and then reacquire it
-        // before jumping back to us.
-        p->state = RUNNING;
-        c->proc = p;
-        swtch(&c->context, &p->context);
+        int priority = effective_queue(p);
 
-        // Don't re-enable interrupts on release.
-        mycpu()->intena = 0;
-
-        // Process is done running for now.
-        // It should have changed its p->state before coming back.
-        c->proc = 0;
-        found = 1;
+        if (priority < best_priority) {
+          best_priority = priority;
+          best_index = index;
+        }
       }
+
       release(&p->lock);
     }
-    if (found == 0) {
-      // nothing to run; stop running on this core until an interrupt.
+
+    if (best_index >= 0) {
+      p = &proc[best_index];
+
+      acquire(&p->lock);
+
+      // Another CPU may have selected this process.
+      if (p->state == RUNNABLE) {
+        p->state = RUNNING;
+        c->proc = p;
+        c->mlfq_last = best_index;
+
+        swtch(&c->context, &p->context);
+
+        mycpu()->intena = 0;
+        c->proc = 0;
+      }
+
+      release(&p->lock);
+    } else {
       asm volatile("wfi");
     }
   }
 }
-
 // Switch to scheduler.  Must hold only p->lock
 // and have changed proc->state. Saves and restores
 // intena because intena is a property of this
@@ -718,7 +792,13 @@ procdump(void)
       state = states[p->state];
     else
       state = "???";
-    printk("%d %s %s", p->pid, state, p->name);
-    printk("\n");
+   printk("PID=%d STATE=%s NAME=%s Q=%d NICE=%d CPU=%d SLICE=%d\n",
+       p->pid,
+       state,
+       p->name,
+       p->queue_level,
+       p->nice_value,
+       p->total_cpu_ticks,
+       p->slice_ticks);
   }
 }
