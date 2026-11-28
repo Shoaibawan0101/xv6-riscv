@@ -81,6 +81,19 @@ mycpu(void)
 // Return the current struct proc *, or zero if none.
 struct proc *
 myproc(void)
+static int
+effective_queue(struct proc *p)
+{
+    int q = p->queue_level + p->nice_value;
+
+    if(q < Q0)
+        q = Q0;
+
+    if(q > Q2)
+        q = Q2;
+
+    return q;
+}
 {
   push_off();
   struct cpu *c = mycpu();
@@ -124,6 +137,10 @@ allocproc(void)
 found:
   p->pid = allocpid();
   p->state = USED;
+  p->queue_level = Q0;
+p->slice_ticks = 0;
+p->total_cpu_ticks = 0;
+p->nice_value = 0;
 
   // Allocate a trapframe page.
   if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
@@ -167,7 +184,7 @@ freeproc(struct proc *p)
   p->chan = 0;
   p->killed = 0;
   p->xstate = 0;
-  p->state = UNUSED;
+   p->state = UNUSED;
 }
 
 // Create a user page table for a given process, with no user memory,
@@ -274,6 +291,10 @@ kfork(void)
     return -1;
   }
   np->sz = p->sz;
+  np->queue_level = Q0;
+np->slice_ticks = 0;
+np->total_cpu_ticks = 0;
+np->nice_value = p->nice_value;
 
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
