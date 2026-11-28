@@ -22,14 +22,14 @@ sys_getpid(void)
   
   return myproc()->pid;
 }
+
 uint64
 sys_setnice(void)
 {
     int value;
     struct proc *p = myproc();
 
-    if(argint(0, &value) < 0)
-        return -1;
+    argint(0, &value);
 
     if(value < -2 || value > 2)
         return -1;
