@@ -101,4 +101,11 @@ struct proc {
   struct file *ofile[NOFILE];  // Open files
   struct inode *cwd;           // Current directory
   char name[16];               // Process name (debugging)
+// MLFQ scheduling information
+int queue_level;
+int slice_ticks;
+int total_cpu_ticks;
+
+// Nice value
+int nice_value;
 };
