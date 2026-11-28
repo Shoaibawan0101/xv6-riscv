@@ -82,8 +82,11 @@ usertrap(void)
     kexit(-1);
 
   // give up the CPU if this is a timer interrupt.
-  if (which_dev == 2)
-    yield();
+ // Account CPU usage and give up CPU on timer interrupt.
+if (which_dev == 2) {
+  mlfq_account_tick(p);
+  yield();
+}
 
   prepare_return();
 
@@ -153,9 +156,11 @@ kerneltrap()
     panic("kerneltrap");
   }
 
-  // give up the CPU if this is a timer interrupt.
-  if (which_dev == 2 && myproc() != 0)
-    yield();
+  // Account CPU usage and yield on timer interrupt.
+if (which_dev == 2 && myproc() != 0) {
+  mlfq_account_tick(myproc());
+  yield();
+}
 
   // the yield() may have caused some traps to occur,
   // so restore trap registers for use by kernelvec.S's sepc instruction.
@@ -166,18 +171,32 @@ kerneltrap()
 void
 clockintr()
 {
+  int boost = 0;
+
+  // Only CPU 0 updates the global tick counter.
   if (cpuid() == 0) {
     acquire(&tickslock);
+
     ticks++;
+
+    // Check whether a priority boost is due.
+    if (ticks % MLFQ_BOOST_INTERVAL == 0)
+      boost = 1;
+
     wakeup(&ticks);
+
     release(&tickslock);
+
+    // Run boost after releasing tickslock.
+    if (boost)
+      mlfq_boost();
   }
 
-  // ask for the next timer interrupt. this also clears
-  // the interrupt request. 1000000 is about a tenth
-  // of a second.
+  // Schedule the next timer interrupt.
   w_stimecmp(r_time() + 1000000);
 }
+
+
 
 // check if it's an external interrupt or software interrupt,
 // and handle it.
