@@ -19,7 +19,26 @@ sys_exit(void)
 uint64
 sys_getpid(void)
 {
+  
   return myproc()->pid;
+}
+uint64
+sys_setnice(void)
+{
+    int value;
+    struct proc *p = myproc();
+
+    if(argint(0, &value) < 0)
+        return -1;
+
+    if(value < -2 || value > 2)
+        return -1;
+
+    acquire(&p->lock);
+    p->nice_value = value;
+    release(&p->lock);
+
+    return 0;
 }
 
 uint64
