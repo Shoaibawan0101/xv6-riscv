@@ -132,13 +132,15 @@ sys_uptime(void)
   return xticks;
 }
 uint64
+uint64
 sys_getpinfo(void)
 {
     uint64 addr;
     struct proc *p = myproc();
     struct pinfo info;
 
-    argaddr(0, &addr);
+    if(argaddr(0, &addr) < 0)
+        return -1;
 
     acquire(&p->lock);
 
