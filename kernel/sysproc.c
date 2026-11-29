@@ -30,8 +30,7 @@ sys_setnice(void)
     int value;
     struct proc *p = myproc();
 
-    if(argint(0, &value) < 0)
-        return -1;
+    argint(0, &value);
 
     if(value < -2 || value > 2)
         return -1;
@@ -131,7 +130,7 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
-uint64
+
 uint64
 sys_getpinfo(void)
 {
@@ -139,8 +138,7 @@ sys_getpinfo(void)
     struct proc *p = myproc();
     struct pinfo info;
 
-    if(argaddr(0, &addr) < 0)
-        return -1;
+    argaddr(0, &addr);
 
     acquire(&p->lock);
 
