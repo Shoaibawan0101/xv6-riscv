@@ -6,6 +6,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "vm.h"
+#include "pinfo.h"
 
 uint64
 sys_exit(void)
@@ -29,7 +30,8 @@ sys_setnice(void)
     int value;
     struct proc *p = myproc();
 
-    argint(0, &value);
+    if(argint(0, &value) < 0)
+        return -1;
 
     if(value < -2 || value > 2)
         return -1;
@@ -128,4 +130,29 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+uint64
+sys_getpinfo(void)
+{
+    uint64 addr;
+    struct proc *p = myproc();
+    struct pinfo info;
+
+    argaddr(0, &addr);
+
+    acquire(&p->lock);
+
+    info.pid = p->pid;
+    info.queue_level = p->queue_level;
+    info.nice_value = p->nice_value;
+    info.total_cpu_ticks = p->total_cpu_ticks;
+    info.slice_ticks = p->slice_ticks;
+
+    release(&p->lock);
+
+    if(copyout(p->pagetable, p->sz, addr,
+               (char *)&info, sizeof(info)) < 0)
+        return -1;
+
+    return 0;
 }

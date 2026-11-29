@@ -186,6 +186,13 @@ freeproc(struct proc *p)
   p->chan = 0;
   p->killed = 0;
   p->xstate = 0;
+
+  // Reset MLFQ information before this process slot is reused.
+  p->queue_level = Q0;
+  p->slice_ticks = 0;
+  p->total_cpu_ticks = 0;
+  p->nice_value = 0;
+
   p->state = UNUSED;
 }
 
@@ -498,6 +505,9 @@ kwait(uint64 addr)
 }
 
 // Per-CPU MLFQ process scheduler.
+// Each CPU calls scheduler() after setting itself up.
+// Scheduler never returns. It repeatedly selects a runnable process
+// from the highest effective-priority queue and switches to it.
 void
 scheduler(void)
 {
