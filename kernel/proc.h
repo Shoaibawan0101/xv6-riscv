@@ -110,3 +110,5 @@ int total_cpu_ticks;
 // Nice value
 int nice_value;
 };
+// System call tracing
+int trace_mask;
