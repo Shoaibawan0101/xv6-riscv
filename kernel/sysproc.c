@@ -7,6 +7,8 @@
 #include "proc.h"
 #include "vm.h"
 #include "pinfo.h"
+#include "sysinfo.h"
+#include "procinfo.h"
 
 uint64
 sys_exit(void)
@@ -155,4 +157,60 @@ sys_getpinfo(void)
         return -1;
 
     return 0;
+}
+
+
+// Enable system-call tracing for the current process using a bitmask.
+uint64
+sys_trace(void)
+{
+  int mask;
+  struct proc *p = myproc();
+
+  argint(0, &mask);
+  acquire(&p->lock);
+  p->trace_mask = mask;
+  release(&p->lock);
+  return 0;
+}
+
+// Return free memory and the number of allocated processes.
+uint64
+sys_sysinfo(void)
+{
+  uint64 addr;
+  struct proc *p = myproc();
+  struct sysinfo_data info;
+
+  argaddr(0, &addr);
+  info.freemem = kfreemem();
+  info.nproc = kproc_count();
+
+  if (copyout(p->pagetable, p->sz, addr, (char *)&info, sizeof(info)) < 0)
+    return -1;
+  return 0;
+}
+
+// Return a snapshot of up to max process records to the caller.
+uint64
+sys_getprocs(void)
+{
+  uint64 addr;
+  int max;
+  int count;
+  struct proc *p = myproc();
+  struct procinfo info[MAX_PROC_INFO];
+
+  argaddr(0, &addr);
+  argint(1, &max);
+  if (max < 0 || max > MAX_PROC_INFO)
+    return -1;
+
+  count = proc_snapshot(info, max);
+  if (count < 0)
+    return -1;
+  if (count > 0 && copyout(p->pagetable, p->sz, addr, (char *)info,
+                            count * sizeof(info[0])) < 0)
+    return -1;
+  return count;
 }

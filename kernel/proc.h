@@ -109,6 +109,9 @@ int total_cpu_ticks;
 
 // Nice value
 int nice_value;
+
+// OS-5: bitmask of system calls selected for tracing.
+int trace_mask;
 };
 // System call tracing
 int trace_mask;

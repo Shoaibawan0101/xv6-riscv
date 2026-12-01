@@ -151,7 +151,9 @@ UPROGS=\
 	$U/_dorphan\
 	$U/_sync\
 	$U/_mlfqtest\
-
+	$U/_trace\
+	$U/_sysinfo\
+	$U/_ps
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)
 

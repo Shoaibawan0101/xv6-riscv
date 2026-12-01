@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "procinfo.h"
 
 struct cpu cpus[NCPU];
 
@@ -143,6 +144,7 @@ found:
   p->slice_ticks = 0;
   p->total_cpu_ticks = 0;
   p->nice_value = 0;
+  p->trace_mask = 0;
 
   // Allocate a trapframe page.
   if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
@@ -192,6 +194,7 @@ freeproc(struct proc *p)
   p->slice_ticks = 0;
   p->total_cpu_ticks = 0;
   p->nice_value = 0;
+  p->trace_mask = 0;
 
   p->state = UNUSED;
 }
@@ -360,6 +363,7 @@ kfork(void)
   np->slice_ticks = 0;
   np->total_cpu_ticks = 0;
   np->nice_value = p->nice_value;
+  np->trace_mask = p->trace_mask;
 
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
@@ -807,4 +811,45 @@ procdump(void)
            p->total_cpu_ticks,
            p->slice_ticks);
   }
+}
+
+
+// Return the number of processes that are allocated (not UNUSED).
+int
+kproc_count(void)
+{
+  struct proc *p;
+  int count = 0;
+
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+    if (p->state != UNUSED)
+      count++;
+    release(&p->lock);
+  }
+  return count;
+}
+
+// Copy a stable snapshot of process information into a kernel buffer.
+// The caller copies this buffer to user space after all locks are released.
+int
+proc_snapshot(struct procinfo *out, int max)
+{
+  struct proc *p;
+  int count = 0;
+
+  if (max < 0)
+    return -1;
+
+  for (p = proc; p < &proc[NPROC] && count < max; p++) {
+    acquire(&p->lock);
+    if (p->state != UNUSED) {
+      out[count].pid = p->pid;
+      out[count].state = p->state;
+      safestrcpy(out[count].name, p->name, sizeof(out[count].name));
+      count++;
+    }
+    release(&p->lock);
+  }
+  return count;
 }
