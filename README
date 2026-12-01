@@ -1,48 +1,72 @@
-xv6 is a re-implementation of Dennis Ritchie's and Ken Thompson's Unix
-Version 6 (v6).  xv6 loosely follows the structure and style of v6,
-but is implemented for a modern RISC-V multiprocessor using ANSI C.
+# xv6-riscv Extended: 10 Modules (5 OS + 5 System Architecture)
 
-ACKNOWLEDGMENTS
+**Course:** Operating Systems / Computer System Architecture
+**Instructor:** <professor name>
+**Team:** <Member A>, <Member B>, <Member C>
+**Base:** https://github.com/mit-pdos/xv6-riscv
 
-xv6 is inspired by John Lions's Commentary on UNIX 6th Edition (Peer
-to Peer Communications; ISBN: 1-57398-013-7; 1st edition (June 14,
-2000)).  See also https://pdos.csail.mit.edu/6.1810/, which provides
-pointers to on-line resources for v6.
+## 1. Project Overview
+This project extends the xv6-riscv teaching kernel with 10 new modules:
+5 in Operating Systems (scheduling, memory, file system, syscalls) and
+5 in System Architecture (performance counters, paging hardware, caches,
+multicore). Every module has a user-level test program and measured results.
 
-The following people have made contributions: Russ Cox (context switching,
-locking), Cliff Frey (MP), Xiao Yu (MP), Nickolai Zeldovich, and Austin
-Clements.
+## 2. Proposed Modules
 
-We are also grateful for the bug reports and patches contributed by
-Abhinavpatel00, Takahiro Aoyagi, Marcelo Arroyo, Hirbod Behnam, Silas
-Boyd-Wickizer, Anton Burtsev, carlclone, Ian Chen, clivezeng, Dan
-Cross, Cody Cutler, Mike CAT, Tej Chajed, Asami Doi,Wenyang Duan,
-echtwerner, eyalz800, Nelson Elhage, Saar Ettinger, Alice Ferrazzi,
-Nathaniel Filardo, flespark, Peter Froehlich, Yakir Goaron, Shivam
-Handa, Matt Harvey, Bryan Henry, jaichenhengjie, Jim Huang, Matúš
-Jókay, John Jolly, Alexander Kapshuk, Anders Kaseorg, kehao95,
-Wolfgang Keller, Jungwoo Kim, Jonathan Kimmitt, Eddie Kohler, Vadim
-Kolontsov, Austin Liew, Bruce Lowekamp, l0stman, Pavan Maddamsetti,
-Imbar Marinescu, Yandong Mao, Matan Shabtay, Hitoshi Mitake, Carmi
-Merimovich, mes900903, Mark Morrissey, mtasm, Joel Nider, Hayato Ohhashi,
-OptimisticSide, papparapa, phosphagos, Harry Porter, Greg Price, Zheng
-qhuo, Quancheng, RayAndrew, Jude Rich, segfault, Ayan Shafqat, Eldar
-Sehayek, Yongming Shen, Fumiya Shigemitsu, snoire, Taojie, Cam Tenny,
-tyfkda, Warren Toomey, Stephen Tu, Alissa Tung, Rafael Ubal, unicornx,
-Amane Uehara, Pablo Ventura, Luc Videau, Xi Wang, WaheedHafez, Keiichi
-Watanabe, Lucas Wolf, Nicolas Wolovick, wxdao, Grant Wu, x653, Andy
-Zhang, Jindong Zhang, Icenowy Zheng, ZhUyU1997, and Zou Chang Wei.
+### Operating System Modules
+| # | Module | Description | Owner | Difficulty |
+|---|--------|-------------|-------|------------|
+| OS-1 | MLFQ scheduler + nice | Multi-level queues, time slices, priority boost | A | Hard |
+| OS-2 | Copy-on-Write fork | Shared pages with reference counting | B | Hard |
+| OS-3 | Lazy allocation + mmap | Allocate on page fault; map files into memory | B | Hard |
+| OS-4 | Symlinks + large files | symlink syscall, doubly-indirect blocks | C | Medium-Hard |
+| OS-5 | trace + sysinfo + ps | Syscall tracing, memory and process info | A | Medium |
 
-ERROR REPORTS
+### System Architecture Modules
+| # | Module | Description | Owner | Difficulty |
+|---|--------|-------------|-------|------------|
+| ARCH-1 | Performance counters | cycle/instret CSRs, CPI per process | A | Medium |
+| ARCH-2 | Sv39 page table viewer | Dump 3-level page tables with PTE flags | B | Medium |
+| ARCH-3 | Superpages (2 MB) | Level-1 leaf PTEs to cut TLB pressure | B | Hard |
+| ARCH-4 | Cache simulator | Configurable cache, hit/miss statistics | C | Hard |
+| ARCH-5 | CPU affinity + per-CPU stats | Pin processes to harts, per-hart counters | C | Medium-Hard |
 
-Please send errors and suggestions to Frans Kaashoek and Robert Morris
-(kaashoek,rtm@mit.edu).  The main purpose of xv6 is as a teaching
-operating system for MIT's 6.1810, so we are more interested in
-simplifications and clarifications than new features.
+## 3. Implementation Approach
+For each module: files modified, new syscalls, test program, how it was tested.
 
-BUILDING AND RUNNING XV6
+## 4. Progress Report
 
-You will need a RISC-V "newlib" tool chain from
-https://github.com/riscv/riscv-gnu-toolchain, and qemu compiled for
-riscv64-softmmu.  Once they are installed, and in your shell
-search path, you can run "make qemu".
+| Module | Owner | Status | Progress | Notes |
+|--------|-------|--------|----------|-------|
+| OS-1 | A | completed | 100% | |
+| OS-2 | B | Not started | 0% | |
+| OS-3 | B | Not started | 0% | |
+| OS-4 | C | Not started | 0% | |
+| OS-5 | A | In progress | 10% | |
+| ARCH-1 | A | Not started | 0% | |
+| ARCH-2 | B | Not started | 0% | |
+| ARCH-3 | B | Not started | 0% | |
+| ARCH-4 | C | Not started | 0% | |
+| ARCH-5 | C | Not started | 0% | |
+
+**Overall progress:** X / 10 modules complete
+
+### Weekly Log
+- **Week 1 (date):** Kali + QEMU set up, `make qemu` working, repo cloned,
+  modules assigned.
+
+## 5. Build and Test
+make qemu
+Run each module's test program, e.g. `perfstat`, `cowtest`, `cachetest`.
+Multicore tests: `make qemu CPUS=4`.
+
+## 6. Results and Analysis
+(Performance tables: before/after for MLFQ, COW, superpages, cache hit rates.)
+
+## 7. Challenges and Learnings
+(Fill in as you go.)
+
+## 8. References
+- xv6 book: https://pdos.csail.mit.edu/6.1810/2023/xv6/book-riscv-rev3.pdf
+- MIT 6.1810 labs: https://pdos.csail.mit.edu/6.1810/
+- RISC-V privileged spec (Sv39, CSRs): https://riscv.org/technical/specifications/
