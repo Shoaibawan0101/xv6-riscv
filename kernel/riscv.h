@@ -45,6 +45,12 @@ w_mepc(uint64 x)
 #define SSTATUS_SPIE (1L << 5) // Supervisor Previous Interrupt Enable
 #define SSTATUS_UPIE (1L << 4) // User Previous Interrupt Enable
 #define SSTATUS_SIE  (1L << 1) // Supervisor Interrupt Enable
+#define SSTATUS_FS_SHIFT 13
+#define SSTATUS_FS_MASK  (3L << SSTATUS_FS_SHIFT)
+#define SSTATUS_FS_OFF   (0L << SSTATUS_FS_SHIFT)
+#define SSTATUS_FS_INITIAL (1L << SSTATUS_FS_SHIFT)
+#define SSTATUS_FS_CLEAN (2L << SSTATUS_FS_SHIFT)
+#define SSTATUS_FS_DIRTY (3L << SSTATUS_FS_SHIFT)
 #define SSTATUS_UIE  (1L << 0) // User Interrupt Enable
 
 static inline uint64

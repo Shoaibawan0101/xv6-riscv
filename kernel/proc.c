@@ -145,6 +145,7 @@ found:
   p->total_cpu_ticks = 0;
   p->nice_value = 0;
   p->trace_mask = 0;
+  memset(&p->fpu, 0, sizeof(p->fpu));
 
   // Allocate a trapframe page.
   if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
@@ -195,6 +196,7 @@ freeproc(struct proc *p)
   p->total_cpu_ticks = 0;
   p->nice_value = 0;
   p->trace_mask = 0;
+  memset(&p->fpu, 0, sizeof(p->fpu));
 
   p->state = UNUSED;
 }
@@ -364,6 +366,7 @@ kfork(void)
   np->total_cpu_ticks = 0;
   np->nice_value = p->nice_value;
   np->trace_mask = p->trace_mask;
+  np->fpu = p->fpu;
 
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);

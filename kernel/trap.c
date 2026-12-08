@@ -8,7 +8,7 @@
 
 struct spinlock tickslock;
 uint ticks;
-
+static int fpu_debug_count = 0;
 extern char trampoline[], uservec[];
 
 // in kernelvec.S, calls kerneltrap().
@@ -47,6 +47,21 @@ usertrap(void)
   w_stvec((uint64)kernelvec); //DOC: kernelvec
 
   struct proc *p = myproc();
+
+  // Preserve the interrupted process's floating-point state before any
+  // scheduling or syscall work. The kernel itself runs with FS=Off.
+  w_sstatus((r_sstatus() & ~SSTATUS_FS_MASK) | SSTATUS_FS_DIRTY);
+  fpu_save(&p->fpu);
+
+  // Demo-only diagnostics: show the saved context for fputest.
+  // F0/F10 are raw 64-bit register contents; FCSR is the FP status/control.
+if (strncmp(p->name, "fputest", 7) == 0 && fpu_debug_count < 8) {
+    printk("[FPU SAVE] pid=%d name=%s F0=0x%lx F10=0x%lx FCSR=0x%x\n",
+           p->pid, p->name, p->fpu.f[0], p->fpu.f[10], p->fpu.fcsr);
+      fpu_debug_count++;
+  }
+
+  w_sstatus(r_sstatus() & ~SSTATUS_FS_MASK);
 
   // save user program counter.
   p->trapframe->epc = r_sepc();
@@ -109,6 +124,20 @@ prepare_return(void)
   // kerneltrap() to usertrap(). because a trap from kernel
   // code to usertrap would be a disaster, turn off interrupts.
   intr_off();
+
+  // Restore this process's floating-point registers before returning to
+  // user mode. Mark FS clean so user instructions can use the FPU normally.
+  w_sstatus((r_sstatus() & ~SSTATUS_FS_MASK) | SSTATUS_FS_DIRTY);
+
+  // Show the values about to be restored to the hardware FPU registers.
+if (strncmp(p->name, "fputest", 7) == 0 && fpu_debug_count < 8) {
+    printk("[FPU RESTORE] pid=%d name=%s F0=0x%lx F10=0x%lx FCSR=0x%x\n",
+           p->pid, p->name, p->fpu.f[0], p->fpu.f[10], p->fpu.fcsr);
+    fpu_debug_count++;
+}
+
+  fpu_restore(&p->fpu);
+  w_sstatus((r_sstatus() & ~SSTATUS_FS_MASK) | SSTATUS_FS_CLEAN);
 
   // send syscalls, interrupts, and exceptions to uservec in trampoline.S
   uint64 trampoline_uservec = TRAMPOLINE + (uservec - trampoline);

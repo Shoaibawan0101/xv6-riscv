@@ -2,6 +2,7 @@
 struct buf;
 struct context;
 struct file;
+struct fpu_context;
 struct inode;
 struct pipe;
 struct proc;
@@ -144,6 +145,9 @@ int             fetchstr(uint64, char*, int);
 int             fetchaddr(uint64, uint64*);
 void            syscall();
 
+// fpu.S
+void            fpu_save(struct fpu_context *);
+void            fpu_restore(struct fpu_context *);
 // trap.c
 extern uint     ticks;
 void            trapinit(void);

@@ -8,7 +8,7 @@
 ## 1. Project Overview
 This project extends the xv6-riscv teaching kernel with 10 new modules:
 5 in Operating Systems (scheduling, memory, file system, syscalls) and
-5 in System Architecture (performance counters, paging hardware, caches,
+5 in System Architecture (FPU context switching, paging hardware, caches,
 multicore). Every module has a user-level test program and measured results.
 
 ## 2. Proposed Modules
@@ -25,13 +25,22 @@ multicore). Every module has a user-level test program and measured results.
 ### System Architecture Modules
 | # | Module | Description | Owner | Difficulty |
 |---|--------|-------------|-------|------------|
-| ARCH-1 | Performance counters | cycle/instret CSRs, CPI per process | A | Medium |
+| ARCH-1 | FPU context switching | Save/restore FPU registers across process switches | A | Medium-Hard |
 | ARCH-2 | Sv39 page table viewer | Dump 3-level page tables with PTE flags | B | Medium |
 | ARCH-3 | Superpages (2 MB) | Level-1 leaf PTEs to cut TLB pressure | B | Hard |
 | ARCH-4 | Cache simulator | Configurable cache, hit/miss statistics | C | Hard |
 | ARCH-5 | CPU affinity + per-CPU stats | Pin processes to harts, per-hart counters | C | Medium-Hard |
 
 ## 3. Implementation Approach
+
+### FPU Context Switching
+- Each process owns saved state for F0-F31 and `fcsr`.
+- The kernel saves the interrupted process's FP state on user-to-kernel traps.
+- The process's FP state is restored before returning to user mode.
+- `fork()` copies the parent's FP state; `exec()` initializes a clean state.
+- `user/fputest.c` exercises floating-point work in parent and child processes.
+- Requires a RISC-V target with F and D extensions (`rv64gc`).
+
 For each module: files modified, new syscalls, test program, how it was tested.
 
 ## 4. Progress Report
@@ -43,7 +52,7 @@ For each module: files modified, new syscalls, test program, how it was tested.
 | OS-3 | B | Not started | 0% | |
 | OS-4 | C | Not started | 0% | |
 | OS-5 | A | In progress | 10% | |
-| ARCH-1 | A | Not started | 0% | |
+| ARCH-1 | A | In progress | 50% | Implementation added; build/runtime test pending |
 | ARCH-2 | B | Not started | 0% | |
 | ARCH-3 | B | Not started | 0% | |
 | ARCH-4 | C | Not started | 0% | |

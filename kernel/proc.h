@@ -77,6 +77,13 @@ struct trapframe {
   /* 280 */ uint64 t6;
 };
 
+// Saved user floating-point register state (RISC-V F/D extensions).
+// Each F register is stored as a 64-bit value; fcsr is 32 bits.
+struct fpu_context {
+  uint64 f[32];
+  uint32 fcsr;
+};
+
 enum procstate { UNUSED, USED, SLEEPING, RUNNABLE, RUNNING, ZOMBIE };
 
 // Per-process state
@@ -99,6 +106,7 @@ struct proc {
   pagetable_t pagetable;       // User page table
   struct trapframe *trapframe; // data page for trampoline.S
   struct context context;      // swtch() here to run process
+  struct fpu_context fpu;      // User FPU registers, private to this process
   struct file *ofile[NOFILE];  // Open files
   struct inode *cwd;           // Current directory
   char name[16];               // Process name (debugging)
